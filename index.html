@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brillen passen bij MELLER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#dceaf1; --ink:#1e2a44; --muted:#55627a;
+    --chip:#ffffff; --chip-line:#b9cbd6; --sun:#f2c14e; --focus:#1e2a44;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#121b2c; --ink:#eef2f7; --muted:#9aa8bf;
+      --chip:#1c2740; --chip-line:#33425f; --focus:#f2c14e;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{--bg:#121b2c;--ink:#eef2f7;--muted:#9aa8bf;--chip:#1c2740;--chip-line:#33425f;--focus:#f2c14e;color-scheme:dark}
+  *{box-sizing:border-box}
+  :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html,body{margin:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .player{
+    width:min(100%, max(340px, calc(78vh * 0.5625)));
+    width:min(100%, max(340px, calc(78svh * 0.5625)));
+    margin:0 auto;padding:14px 14px 24px;
+  }
+  h1{font-weight:800;font-size:clamp(1.6rem,7vw,2.3rem);line-height:1;letter-spacing:-.02em;margin:4px 0 12px}
+  .stage{
+    position:relative;width:100%;aspect-ratio:450/800;
+    border-radius:26px;overflow:hidden;
+    box-shadow:0 24px 50px -28px rgba(20,30,60,.5);
+  }
+  .stage > svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .8s ease}
+  #interior{opacity:0}
+  .stage.inside #exterior{opacity:0}
+  .stage.inside #interior{opacity:1}
+  .replay{
+    position:absolute;top:12px;right:12px;z-index:2;
+    width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;
+    background:rgba(255,255,255,.85);color:#1e2a44;display:grid;place-items:center;
+    box-shadow:0 4px 14px -6px rgba(0,0,0,.4);
+  }
+  .replay svg{width:22px;height:22px}
+
+  .frames{
+    display:flex;gap:8px;margin-top:14px;
+    overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;
+    scrollbar-width:none;
+  }
+  .frames::-webkit-scrollbar{display:none}
+  .frame-btn{
+    flex:0 0 auto;scroll-snap-align:start;
+    display:flex;align-items:center;gap:6px;
+    background:var(--chip);color:var(--ink);
+    border:1.5px solid var(--chip-line);border-radius:999px;
+    padding:6px 14px 6px 6px;font:inherit;font-size:1rem;cursor:pointer;
+    min-height:44px;transition:border-color .2s;
+  }
+  .frame-btn svg{width:52px;height:26px;display:block}
+  .frame-btn[aria-pressed="true"]{border-color:var(--ink);background:var(--sun);color:#1e2a44}
+  .frame-btn:disabled{opacity:.45;cursor:default}
+  button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+  .hint{color:var(--muted);font-size:.95rem;margin:6px 2px 0;min-height:1.3em}
+
+  .leg,.arm-l,.arm-r-down{transform-box:fill-box;transform-origin:50% 0}
+  .walking .leg-l,.walking .arm-r-down{animation:swingA .48s ease-in-out infinite alternate}
+  .walking .leg-r,.walking .arm-l{animation:swingB .48s ease-in-out infinite alternate}
+  .walking .p{animation:bob .24s ease-in-out infinite alternate}
+  @keyframes swingA{from{transform:rotate(13deg)}to{transform:rotate(-13deg)}}
+  @keyframes swingB{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+  .arm-r-up{display:none}
+  .thumbs .arm-r-up{display:inline}
+  .thumbs .arm-r-down{display:none}
+  #doorPanel{transform-box:fill-box;transform-origin:0 50%;transition:transform .6s ease}
+  #doorPanel.open{transform:scaleX(.12)}
+  #reflection,#bubble{transition:opacity .4s ease}
+  @media (prefers-reduced-motion: reduce){
+    .walking .leg-l,.walking .leg-r,.walking .arm-l,.walking .arm-r-down,.walking .p{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="player">
+  <h1>Even brillen passen</h1>
+
+  <div class="stage" id="stage">
+    <button class="replay" id="replay" type="button" aria-label="Opnieuw afspelen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>
+    </button>
+
+    <!-- EXTERIOR -->
+    <svg id="exterior" viewBox="0 0 450 800" aria-label="Winkelstraat met de MELLER winkel">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc3e0"/><stop offset="1" stop-color="#e3f1f7"/></linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6ebf2"/><stop offset="1" stop-color="#a9cbd8"/></linearGradient>
+      </defs>
+      <rect width="450" height="800" fill="url(#sky)"/>
+      <circle cx="90" cy="52" r="28" fill="#ffe08a"/>
+      <g fill="#ffffff" opacity=".85"><ellipse cx="300" cy="44" rx="48" ry="12"/><ellipse cx="335" cy="35" rx="30" ry="12"/></g>
+
+      <rect x="0" y="90" width="450" height="520" fill="#f6f1e8"/>
+      <rect x="0" y="90" width="450" height="14" fill="#e2d8c8"/>
+      <rect x="30" y="122" width="390" height="66" rx="8" fill="#1e2a44"/>
+      <text x="232" y="168" text-anchor="middle" fill="#ffffff" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="800" font-size="36" letter-spacing="14">MELLER</text>
+
+      <rect x="30" y="220" width="180" height="300" rx="4" fill="url(#glass)" stroke="#1e2a44" stroke-width="5"/>
+      <rect x="42" y="440" width="156" height="10" fill="#f6f1e8"/>
+      <g id="windowDisplay"></g>
+      <path d="M48,236 L82,236 L44,310 Z" fill="#ffffff" opacity=".35"/>
+
+      <rect x="240" y="210" width="150" height="400" fill="#1e2a44"/>
+      <rect x="250" y="220" width="130" height="390" fill="#3b3330"/>
+      <rect x="285" y="240" width="60" height="370" fill="#f2c14e" opacity=".25"/>
+      <g id="doorPanel">
+        <rect x="250" y="220" width="130" height="390" fill="url(#glass)" stroke="#1e2a44" stroke-width="4"/>
+        <rect x="360" y="390" width="8" height="46" rx="4" fill="#1e2a44"/>
+      </g>
+
+      <path d="M402,610 L396,572 L444,572 L438,610 Z" fill="#c97a4a"/>
+      <g fill="#4f8a5b"><ellipse cx="420" cy="548" rx="13" ry="28"/><ellipse cx="404" cy="556" rx="9" ry="20" transform="rotate(-25 404 556)"/><ellipse cx="436" cy="556" rx="9" ry="20" transform="rotate(25 436 556)"/></g>
+
+      <rect x="0" y="610" width="450" height="190" fill="#d8d2c8"/>
+      <rect x="0" y="610" width="450" height="6" fill="#bfb7aa"/>
+      <g stroke="#c5bdb1" stroke-width="2">
+        <line x1="70" y1="616" x2="40" y2="800"/><line x1="180" y1="616" x2="165" y2="800"/>
+        <line x1="290" y1="616" x2="290" y2="800"/><line x1="400" y1="616" x2="415" y2="800"/>
+      </g>
+
+      <g id="walkerExt"></g>
+    </svg>
+
+    <!-- INTERIOR -->
+    <svg id="interior" viewBox="0 0 450 800" aria-label="In de winkel, voor de spiegel">
+      <defs>
+        <clipPath id="mirrorClip"><rect x="276" y="138" width="144" height="424" rx="72"/></clipPath>
+        <linearGradient id="mirrorGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef6f8"/><stop offset="1" stop-color="#c8dde4"/></linearGradient>
+      </defs>
+      <rect width="450" height="800" fill="#f3ece2"/>
+      <rect width="450" height="14" fill="#e4d9c9"/>
+      <g stroke="#1e2a44" stroke-width="2"><line x1="44" y1="14" x2="44" y2="54"/><line x1="406" y1="14" x2="406" y2="54"/></g>
+      <path d="M28,66 Q44,40 60,66 Z" fill="#f2c14e"/>
+      <path d="M390,66 Q406,40 422,66 Z" fill="#f2c14e"/>
+      <text x="230" y="80" text-anchor="middle" fill="#1e2a44" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="800" font-size="38" letter-spacing="14">MELLER</text>
+
+      <rect x="24" y="110" width="232" height="140" rx="8" fill="#e6dccd"/>
+      <g fill="#b98d62"><rect x="24" y="170" width="232" height="8"/><rect x="24" y="242" width="232" height="8"/></g>
+      <g id="shelfGlasses"></g>
+
+      <rect x="268" y="130" width="160" height="440" rx="80" fill="#c9a24a"/>
+      <g clip-path="url(#mirrorClip)">
+        <rect x="276" y="138" width="144" height="424" fill="url(#mirrorGlass)"/>
+        <g id="reflection" opacity="0" transform="translate(348,640) scale(-1.5,1.5)"></g>
+        <path d="M290,180 L326,156 L290,300 Z" fill="#ffffff" opacity=".35"/>
+      </g>
+      <rect x="290" y="570" width="116" height="12" rx="4" fill="#b98d62"/>
+
+      <rect x="0" y="690" width="450" height="110" fill="#c99f74"/>
+      <g stroke="#b88d62" stroke-width="2"><line x1="0" y1="722" x2="450" y2="722"/><line x1="0" y1="760" x2="450" y2="760"/></g>
+
+      <g id="walkerInt"></g>
+
+      <g id="bubble" opacity="0">
+        <rect x="16" y="268" width="214" height="50" rx="25" fill="#ffffff" stroke="#1e2a44" stroke-width="2.5"/>
+        <path d="M150,316 L172,342 L128,317" fill="#ffffff" stroke="#1e2a44" stroke-width="2.5" stroke-linejoin="round"/>
+        <rect x="130" y="311" width="22" height="6" fill="#ffffff"/>
+        <text id="bubbleText" x="123" y="301" text-anchor="middle" fill="#1e2a44" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="600" font-size="22"></text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="frames" id="frames" role="group" aria-label="Kies een montuur"></div>
+  <p class="hint" id="hint" aria-live="polite">Ze loopt naar binnen…</p>
+</div>
+
+<script>
+(function(){
+  const SKIN = "#f2c6a6";
+
+  function personSVG(slotClass){
+    // adult height, wearing a floor-length oversized hoodie dress
+    const G = "#a7a8ad", GD = "#8f9096", GL = "#b8b9be", HEM = "#efe4d2";
+    return `
+    <g class="p">
+      <g class="leg leg-l"><rect x="-12" y="-14" width="7" height="12" fill="#1c1d24"/><ellipse cx="-9" cy="-2" rx="8" ry="4" fill="#1c1d24"/></g>
+      <g class="leg leg-r"><rect x="5" y="-14" width="7" height="12" fill="#1c1d24"/><ellipse cx="9" cy="-2" rx="8" ry="4" fill="#1c1d24"/></g>
+      <path d="M-24,-196 Q-26,-214 0,-215 Q26,-214 24,-196 L28,-148 Q14,-142 0,-150 Q-14,-142 -28,-148 Z" fill="#7b5134"/>
+      <path d="M-20,-160 Q-46,-158 -52,-132 L-54,-92 Q-60,-40 -70,-6 Q0,4 70,-6 Q60,-40 54,-92 L52,-132 Q46,-158 20,-160 Q0,-164 -20,-160 Z" fill="${G}"/>
+      <path d="M-70,-6 Q0,4 70,-6" stroke="${HEM}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <g stroke="${GD}" stroke-width="1.6" fill="none" stroke-linecap="round">
+        <path d="M-40,-74 Q-48,-40 -56,-8"/><path d="M40,-74 Q48,-40 56,-8"/>
+        <path d="M-14,-70 Q-18,-36 -22,-4"/><path d="M14,-70 Q18,-36 22,-4"/>
+        <path d="M-24,-104 L24,-104 L30,-84 L-30,-84 Z"/>
+      </g>
+      <path d="M-26,-170 Q-32,-150 -16,-144 L16,-144 Q32,-150 26,-170 Q0,-180 -26,-170 Z" fill="${GL}"/>
+      <g stroke="${HEM}" stroke-width="1.4" stroke-linecap="round"><line x1="-6" y1="-148" x2="-7" y2="-122"/><line x1="6" y1="-148" x2="7" y2="-122"/></g>
+      <g class="arm-l">
+        <path d="M-20,-158 Q-64,-156 -70,-118 Q-74,-86 -54,-74 L-38,-78 Q-36,-104 -30,-134 Z" fill="${G}"/>
+        <path d="M-52,-118 Q-60,-98 -54,-80" stroke="${GD}" stroke-width="1.5" fill="none"/>
+        <circle cx="-45" cy="-73" r="6" fill="${SKIN}"/>
+      </g>
+      <g class="arm-r-down">
+        <path d="M20,-158 Q64,-156 70,-118 Q74,-86 54,-74 L38,-78 Q36,-104 30,-134 Z" fill="${G}"/>
+        <path d="M52,-118 Q60,-98 54,-80" stroke="${GD}" stroke-width="1.5" fill="none"/>
+        <circle cx="45" cy="-73" r="6" fill="${SKIN}"/>
+      </g>
+      <rect x="-5.5" y="-172" width="11" height="14" fill="${SKIN}"/>
+      <circle cx="0" cy="-188" r="20" fill="${SKIN}"/>
+      <path d="M-21,-190 Q-23,-211 0,-211 Q23,-211 21,-190 Q18,-204 2,-206 L0,-201 L-2,-206 Q-18,-204 -21,-190 Z" fill="#7b5134"/>
+      <path d="M-20,-196 Q-27,-180 -25,-150 L-18,-152 Q-20,-176 -16,-193 Z" fill="#7b5134"/>
+      <path d="M20,-196 Q27,-180 25,-150 L18,-152 Q20,-176 16,-193 Z" fill="#7b5134"/>
+      <path d="M-14,-206 Q-6,-210 2,-207" stroke="#9a6b47" stroke-width="1.4" fill="none"/>
+      <g stroke="#5a3a24" stroke-width="1.3" fill="none" stroke-linecap="round"><path d="M-12,-195 Q-8,-197 -4,-195"/><path d="M4,-195 Q8,-197 12,-195"/></g>
+      <ellipse cx="-8" cy="-188" rx="1.7" ry="2.1" fill="#2a1f1a"/>
+      <ellipse cx="8" cy="-188" rx="1.7" ry="2.1" fill="#2a1f1a"/>
+      <path d="M0,-187 Q2.5,-182 -1,-181" stroke="#d49c80" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      <g fill="#e99a8b" opacity=".35"><circle cx="-12" cy="-180" r="3.2"/><circle cx="12" cy="-180" r="3.2"/></g>
+      <path d="M-6,-177 Q0,-171.5 6,-177" stroke="#b0574a" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+      <g fill="#c9a24a"><circle cx="-20.5" cy="-176" r="1.6"/><circle cx="20.5" cy="-176" r="1.6"/></g>
+      <g class="${slotClass}"></g>
+      <g class="arm-r-up">
+        <path d="M18,-158 Q60,-160 62,-132 Q62,-112 46,-118 L40,-160 Z" fill="${G}"/>
+        <path d="M40,-160 Q50,-138 46,-118 L56,-122 Q58,-150 44,-168 L34,-166 Z" fill="${G}"/>
+        <path d="M34,-166 L44,-168" stroke="${GD}" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="38" cy="-176" r="6.5" fill="${SKIN}"/>
+        <rect x="35.5" y="-192" width="5" height="11" rx="2.5" fill="${SKIN}"/>
+      </g>
+    </g>`;
+  }
+
+  const FRAMES = [
+    {name:"Nova",  shape:"round",     frame:"#3b2a1e", lens:"#c98b3a", op:.72, line:"Hmm, klassiek."},
+    {name:"Luz",   shape:"cateye",    frame:"#15151b", lens:"#2b2b33", op:.85, line:"Heel mysterieus."},
+    {name:"Brisa", shape:"square",    frame:"#6b3f22", lens:"#4c6b4a", op:.75, line:"Te serieus?"},
+    {name:"Sol",   shape:"aviator",   frame:"#c9a24a", lens:"#8a5a34", op:.65, line:"Ooh, zomer!"},
+    {name:"Marea", shape:"oversized", frame:"#efe4d2", lens:"#d98a96", op:.7,  line:"Deze!"},
+    {name:"Duna",  shape:"oval",      frame:"#9aa3ad", lens:"#3f6f9e", op:.7,  line:"Fris, toch?", w:1.1}
+  ];
+
+  function lens(shape, cx, s){
+    const cy = -188;
+    switch(shape){
+      case "round":     return `<circle cx="${cx}" cy="${cy}" r="7"/>`;
+      case "square":    return `<rect x="${cx-8}" y="${cy-6}" width="16" height="12" rx="2"/>`;
+      case "oversized": return `<rect x="${cx-9}" y="${cy-7.5}" width="18" height="15" rx="6"/>`;
+      case "oval":      return `<ellipse cx="${cx}" cy="${cy}" rx="8" ry="5.5"/>`;
+      case "cateye":    return `<path d="M${cx-s*7},${cy-4} Q${cx},${cy-7} ${cx+s*9.5},${cy-8.5} Q${cx+s*8},${cy+5} ${cx},${cy+5} Q${cx-s*7},${cy+4} ${cx-s*7},${cy-4} Z"/>`;
+      case "aviator":   return `<path d="M${cx-s*7},${cy-5} L${cx+s*8},${cy-5} Q${cx+s*9},${cy+7} ${cx+s*1},${cy+7} Q${cx-s*7},${cy+6} ${cx-s*7},${cy-5} Z"/>`;
+    }
+  }
+  function glassesSVG(f){
+    const lenses = [-1,1].map(s => lens(f.shape, s*9, s)).join("");
+    return `<g stroke="${f.frame}" stroke-width="${f.w||1.7}" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-16,-190 L-20.5,-191 M16,-190 L20.5,-191" fill="none"/>
+      <g fill="${f.lens}" fill-opacity="${f.op}">${lenses}</g>
+      <path d="M-3,-189 Q0,-192 3,-189" fill="none"/>
+      ${f.shape==="aviator" ? '<path d="M-15,-193 L15,-193" fill="none" stroke-width="1"/>' : ""}
+      <path d="M-12,-191 L-9,-186 M6,-191 L9,-186" stroke="#ffffff" stroke-opacity=".5" stroke-width="1" fill="none"/>
+    </g>`;
+  }
+  const placed = (f,x,y,sc) => `<g transform="translate(${x},${y}) scale(${sc})"><g transform="translate(0,188)">${glassesSVG(f)}</g></g>`;
+
+  document.getElementById("windowDisplay").innerHTML =
+    [0,3,4].map((i,k)=>`<rect x="${62+k*56}" y="410" width="4" height="30" fill="#1e2a44"/>` + placed(FRAMES[i], 64+k*56, 404, 1.2)).join("") +
+    [1,5].map((i,k)=>placed(FRAMES[i], 88+k*64, 300, 1.35)).join("");
+
+  let shelf = "";
+  [148, 220].forEach((y,r)=>{
+    for(let c=0;c<3;c++) shelf += placed(FRAMES[(r*3+c)%FRAMES.length], 64 + c*76, y, 1.6);
+  });
+  document.getElementById("shelfGlasses").innerHTML = shelf;
+
+  const EXT = {x0:-80, x1:315, y:722, s:1.45};
+  const INT = {x0:-110, x1:140, y:745, s:1.85};
+
+  const walkerExt = document.getElementById("walkerExt");
+  const walkerInt = document.getElementById("walkerInt");
+  const reflection = document.getElementById("reflection");
+  walkerExt.innerHTML = personSVG("no-glasses");
+  walkerInt.innerHTML = personSVG("glasses-slot");
+  reflection.innerHTML = personSVG("glasses-slot");
+
+  const stage = document.getElementById("stage");
+  const door = document.getElementById("doorPanel");
+  const bubble = document.getElementById("bubble");
+  const bubbleText = document.getElementById("bubbleText");
+  const hint = document.getElementById("hint");
+  const framesEl = document.getElementById("frames");
+
+  const buttons = FRAMES.map((f,i)=>{
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "frame-btn";
+    b.setAttribute("aria-pressed","false");
+    b.innerHTML = `<svg viewBox="-24 -200 48 24" aria-hidden="true">${glassesSVG(f)}</svg><span>${f.name}</span>`;
+    b.addEventListener("click", ()=>{ setGlasses(i); setThumbs(i===4); say(f.line); });
+    framesEl.appendChild(b);
+    return b;
+  });
+
+  function setGlasses(i){
+    document.querySelectorAll(".glasses-slot").forEach(g => g.innerHTML = i==null ? "" : glassesSVG(FRAMES[i]));
+    buttons.forEach((b,k)=>b.setAttribute("aria-pressed", String(k===i)));
+  }
+  const setThumbs = on => [walkerInt, reflection].forEach(g => g.classList.toggle("thumbs", on));
+  function say(text){
+    if(!text){ bubble.setAttribute("opacity","0"); return; }
+    bubbleText.textContent = text; bubble.setAttribute("opacity","1");
+  }
+  const lockPicker = locked => buttons.forEach(b => b.disabled = locked);
+  const place = (g,x,y,s) => g.setAttribute("transform",`translate(${x},${y}) scale(${s})`);
+
+  let runId = 0;
+  const sleep = (ms,id) => new Promise((res,rej)=>setTimeout(()=> id===runId ? res() : rej("x"), ms));
+  function tween(ms, fn, id){
+    return new Promise((res,rej)=>{
+      const t0 = performance.now();
+      (function step(now){
+        if(id!==runId) return rej("x");
+        const t = Math.min(1,(now-t0)/ms); fn(t);
+        t<1 ? requestAnimationFrame(step) : res();
+      })(t0);
+    });
+  }
+  const ease = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+
+  function reset(){
+    stage.classList.remove("inside");
+    door.classList.remove("open");
+    place(walkerExt, EXT.x0, EXT.y, EXT.s); walkerExt.style.opacity = 1;
+    place(walkerInt, INT.x0, INT.y, INT.s);
+    reflection.setAttribute("opacity","0");
+    [walkerExt, walkerInt].forEach(g => g.classList.remove("walking"));
+    setGlasses(null); setThumbs(false); say(""); lockPicker(true);
+  }
+  function finalState(){
+    stage.classList.add("inside");
+    walkerInt.classList.remove("walking");
+    place(walkerInt, INT.x1, INT.y, INT.s);
+    reflection.setAttribute("opacity",".9");
+    setGlasses(4); setThumbs(true); say("Deze!"); lockPicker(false);
+    hint.textContent = "Tik op een montuur om het haar te laten passen.";
+  }
+
+  async function play(){
+    const id = ++runId;
+    reset();
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){ finalState(); return; }
+    try{
+      hint.textContent = "Ze loopt naar binnen…";
+      walkerExt.classList.add("walking");
+      await tween(3400, t => place(walkerExt, EXT.x0 + t*(EXT.x1-EXT.x0), EXT.y, EXT.s), id);
+      walkerExt.classList.remove("walking");
+      await sleep(250, id);
+      door.classList.add("open");
+      await sleep(600, id);
+      walkerExt.classList.add("walking");
+      await tween(800, t => { place(walkerExt, EXT.x1, EXT.y - t*100, EXT.s - t*.4); walkerExt.style.opacity = 1-t; }, id);
+      walkerExt.classList.remove("walking");
+      stage.classList.add("inside");
+      await sleep(600, id);
+
+      hint.textContent = "Even rondkijken…";
+      walkerInt.classList.add("walking");
+      await tween(2200, t => place(walkerInt, INT.x0 + ease(t)*(INT.x1-INT.x0), INT.y, INT.s), id);
+      walkerInt.classList.remove("walking");
+      reflection.setAttribute("opacity",".9");
+      await sleep(300, id);
+      say("Eens kijken…");
+      await sleep(1300, id);
+
+      hint.textContent = "Ze past er een paar.";
+      for(const i of [0,2,3,1]){ setGlasses(i); say(FRAMES[i].line); await sleep(1500, id); }
+      setGlasses(4); say("Deze!"); setThumbs(true);
+      await sleep(600, id);
+      finalState();
+    }catch(e){}
+  }
+
+  document.getElementById("replay").addEventListener("click", play);
+  play();
+})();
+</script>
+</body>
+</html>
